@@ -1,0 +1,126 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Leelawadee UI", "Tahoma", "Segoe UI", sans-serif;
+  background: #f4f6fb;
+  color: #1d2433;
+  line-height: 1.6;
+}
+.top {
+  background: linear-gradient(120deg, #1d3557, #457b9d);
+  color: #fff;
+  padding: 18px 20px;
+}
+.brand { font-size: 1.4rem; font-weight: 700; }
+.sub { opacity: .85; font-size: .95rem; }
+
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #fff;
+  border-bottom: 1px solid #dde3ee;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+.nav button {
+  border: 1px solid #c7d2e3;
+  background: #fff;
+  border-radius: 999px;
+  padding: 6px 14px;
+  cursor: pointer;
+  font: inherit;
+  color: #1d3557;
+}
+.nav button.active { background: #1d3557; color: #fff; border-color: #1d3557; }
+.nav button small { opacity: .75; margin-left: 4px; }
+.nav button.complete::after { content: " ✔"; color: #2a9d8f; }
+.nav button.active.complete::after { color: #fff; }
+
+.main { max-width: 860px; margin: 0 auto; padding: 16px; }
+.card, .key, .activity {
+  background: #fff;
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 8px rgba(29, 52, 87, .07);
+}
+.card h2 { margin: .2rem 0; }
+.week { color: #457b9d; font-weight: 600; font-size: .9rem; }
+.goal { color: #3d4758; margin: .4rem 0 0; }
+.key { border-left: 6px solid #e9c46a; }
+.key h3 { margin-top: 0; color: #8a6d00; }
+.key ul { margin: 0; padding-left: 20px; }
+.key li { margin: .3rem 0; }
+
+.activity { border-left: 6px solid #457b9d; }
+.activity.done { border-left-color: #2a9d8f; }
+.activity h3 { margin: 0 0 10px; font-size: 1.05rem; }
+.badge-done { float: right; color: #2a9d8f; font-weight: 600; font-size: .9rem; }
+
+.item {
+  border: 1px solid #e3e8f2;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.item.ok { border-color: #2a9d8f; background: #f0faf8; }
+.item.bad { border-color: #e76f51; background: #fff4f1; }
+.item-text { font-weight: 600; margin-bottom: 6px; }
+.cats, .opts, .chips, .seq { display: flex; flex-wrap: wrap; gap: 8px; }
+
+button { font: inherit; }
+.cat, .opt, .chip, .primary, .reset, .next {
+  border: 1px solid #457b9d;
+  background: #f7fbff;
+  color: #1d3557;
+  border-radius: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+.cat:hover, .opt:hover, .chip:hover { background: #e4f0fb; }
+.cat:disabled, .opt:disabled, .chip:disabled { cursor: default; opacity: .75; }
+.opt.right { background: #d8f3ee; border-color: #2a9d8f; }
+.opt.wrong { background: #fde3dc; border-color: #e76f51; color: #8a2e1b; }
+.opt.picked { background: #1d3557; color: #fff; }
+.seq .chip { background: #1d3557; color: #fff; }
+.primary { background: #1d3557; color: #fff; font-weight: 600; margin-top: 8px; }
+.reset { border-color: #999; color: #444; background: #fff; margin-top: 8px; }
+.next { background: #2a9d8f; color: #fff; border-color: #2a9d8f; font-weight: 600; margin: 8px 0 16px; }
+
+.fb { margin-top: 8px; min-height: 1.4em; font-size: .95rem; }
+.ok-text { color: #1f7a6f; }
+.bad-text { color: #b23a1d; }
+.qbox { margin-bottom: 14px; }
+.qbox p { margin: 0 0 6px; }
+
+.progress { height: 10px; background: #e3e8f2; border-radius: 999px; overflow: hidden; margin: 6px 0 0; }
+.progress > div { height: 100%; background: linear-gradient(90deg, #2a9d8f, #e9c46a); transition: width .4s; }
+.stagebar { font-size: .9rem; color: #3d4758; margin-top: 8px; }
+
+.home-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.tile {
+  background: #fff;
+  border-radius: 14px;
+  padding: 14px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  box-shadow: 0 2px 8px rgba(29, 52, 87, .07);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+.tile:hover { border-color: #457b9d; }
+.tile .status { font-size: .85rem; color: #457b9d; }
+.tile.complete { border-color: #2a9d8f; }
+.badge {
+  background: linear-gradient(120deg, #e9c46a, #f4a261);
+  color: #3b2a00;
+  border-radius: 14px;
+  padding: 14px 18px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+.foot { text-align: center; color: #6b7487; font-size: .85rem; padding: 20px; }
