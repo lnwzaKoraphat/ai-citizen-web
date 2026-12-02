@@ -383,6 +383,16 @@
       let score = 0;
       a.questions.forEach(function (q, qi) { if (sel[qi] === q.answer) score++; });
       const pass = score >= a.pass;
+      const ex = progress.exam || { best: 0, tries: 0 };
+      ex.tries = (ex.tries || 0) + 1;
+      if (score >= (ex.best || 0)) { ex.best = score; ex.at = Date.now(); }
+      progress.exam = ex;
+      save();
+      if (!wrap.querySelector('.to-score')) {
+        const sc = el('button', 'next to-score'); sc.textContent = 'ดูใบสรุปคะแนน (สำหรับแคปส่งครู) →';
+        sc.onclick = function () { go('score'); };
+        wrap.appendChild(sc);
+      }
       res.className = 'fb ' + (pass ? 'ok-text' : 'bad-text');
       res.textContent = 'คะแนน ' + score + '/' + a.questions.length + ' — ' +
         (pass ? 'ผ่านเกณฑ์! ได้รับตราพลเมืองดิจิทัล' : 'ยังไม่ผ่าน (ต้องได้อย่างน้อย ' + a.pass + ' ข้อ) ทบทวนด่าน 1–4 แล้วลองใหม่');
@@ -405,6 +415,106 @@
       b.onclick = function () { go(s.id); };
       nav.appendChild(b);
     });
+    const sc = el('button', 'score-btn' + (current === 'score' ? ' active' : ''));
+    sc.textContent = '📋 สรุปคะแนน';
+    sc.onclick = function () { go('score'); };
+    nav.appendChild(sc);
+  }
+
+  // ---------- ใบสรุปคะแนน (ให้นักเรียนแคปส่ง Google Classroom) ----------
+  function practiceStages() { return STAGES.filter(function (s) { return s.id !== 'final'; }); }
+  function practiceTotal() { return practiceStages().reduce(function (n, s) { return n + s.activities.length; }, 0); }
+  function practiceDone() { return practiceStages().reduce(function (n, s) { return n + stageCount(s); }, 0); }
+  function examInfo() {
+    const f = STAGES.find(function (s) { return s.id === 'final'; }).activities[0];
+    const ex = progress.exam || {};
+    return { best: ex.best || 0, tries: ex.tries || 0, at: ex.at, total: f.questions.length, pass: f.pass };
+  }
+  function fmtDate(t) {
+    try { return new Date(t).toLocaleString('th-TH', { dateStyle: 'medium', timeStyle: 'short' }); }
+    catch (e) { return new Date(t).toString(); }
+  }
+
+  function renderScore() {
+    main.innerHTML = '';
+    const prof = progress.profile || {};
+
+    const form = el('section', 'card no-print');
+    form.innerHTML = '<h2>ใบสรุปคะแนน</h2><p class="goal">กรอกชื่อ ชั้น และเลขที่ แล้วแคปหน้าจอ<b>กรอบด้านล่าง</b>ส่งใน Google Classroom</p>';
+    const fields = el('div', 'fields');
+    [['name', 'ชื่อ–นามสกุล'], ['room', 'ชั้น/ห้อง (เช่น ปวช.1/2)'], ['no', 'เลขที่']].forEach(function (f) {
+      const lab = el('label'); lab.textContent = f[1];
+      const inp = el('input'); inp.value = prof[f[0]] || ''; inp.placeholder = f[1];
+      if (f[0] === 'no') inp.inputMode = 'numeric';
+      inp.oninput = function () {
+        progress.profile = progress.profile || {};
+        progress.profile[f[0]] = inp.value.trim();
+        save();
+        drawCard();
+      };
+      lab.appendChild(inp);
+      fields.appendChild(lab);
+    });
+    form.appendChild(fields);
+    const jump = el('button', 'next'); jump.textContent = 'กรอกเสร็จแล้ว ไปที่ใบสรุปเพื่อแคป ↓';
+    form.appendChild(jump);
+    main.appendChild(form);
+
+    const card = el('section', 'scorecard');
+    main.appendChild(card);
+    jump.onclick = function () { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+
+    function row(label, value, cls) {
+      const r = el('div', 'sc-row' + (cls ? ' ' + cls : ''));
+      const l = el('span'); l.textContent = label;
+      const v = el('b'); v.textContent = value;
+      r.append(l, v);
+      return r;
+    }
+
+    function drawCard() {
+      const p = progress.profile || {};
+      const ex = examInfo();
+      const pd = practiceDone(), pt = practiceTotal();
+      const total = pd + ex.best, totalMax = pt + ex.total;
+      const passed = ex.best >= ex.pass;
+      const allClear = pd === pt && passed;
+
+      card.innerHTML = '';
+      const head = el('div', 'sc-head');
+      head.innerHTML = '<div class="sc-title">🤖 AI สำหรับพลเมืองดิจิทัล</div><div class="sc-sub">ใบสรุปผลการทบทวนก่อนสอบกลางภาค · 21906-2018</div>';
+      card.appendChild(head);
+
+      const who = el('div', 'sc-who');
+      const nm = el('div', 'sc-name'); nm.textContent = p.name || '(ยังไม่ได้กรอกชื่อ)';
+      if (!p.name) nm.classList.add('missing');
+      const meta = el('div', 'sc-meta');
+      meta.textContent = 'ชั้น ' + (p.room || '—') + ' · เลขที่ ' + (p.no || '—');
+      who.append(nm, meta);
+      card.appendChild(who);
+
+      const big = el('div', 'sc-big');
+      big.innerHTML = '<div class="sc-total">' + total + '<small>/' + totalMax + '</small></div>' +
+        '<div class="sc-pct">คะแนนรวม ' + Math.round(total / totalMax * 100) + '%</div>';
+      card.appendChild(big);
+
+      const list = el('div', 'sc-list');
+      practiceStages().forEach(function (s) {
+        list.appendChild(row(s.short, stageCount(s) + '/' + s.activities.length + (stageDone(s) ? ' ✔' : ''), stageDone(s) ? 'ok' : ''));
+      });
+      list.appendChild(row('แบบทดสอบรวม (คะแนนสูงสุด)', ex.tries ? ex.best + '/' + ex.total + (passed ? ' ✔ ผ่าน' : ' ✘ ยังไม่ผ่าน') : 'ยังไม่ได้ทำ', passed ? 'ok' : 'bad'));
+      list.appendChild(row('จำนวนครั้งที่ทำแบบทดสอบ', ex.tries + ' ครั้ง'));
+      card.appendChild(list);
+
+      const status = el('div', 'sc-status ' + (allClear ? 'ok' : 'pending'));
+      status.textContent = allClear ? '🏅 ผ่านครบทุกด่าน ได้รับตราพลเมืองดิจิทัล' : 'ยังทำไม่ครบ: ทำทุกกิจกรรมให้ครบและสอบผ่าน ' + ex.pass + '/' + ex.total;
+      card.appendChild(status);
+
+      const foot = el('div', 'sc-foot');
+      foot.textContent = 'แคปเมื่อ ' + fmtDate(Date.now()) + (ex.at ? ' · สอบได้คะแนนสูงสุดเมื่อ ' + fmtDate(ex.at) : '');
+      card.appendChild(foot);
+    }
+    drawCard();
   }
 
   function updateStageBar() {
@@ -442,9 +552,12 @@
       grid.appendChild(t);
     });
     main.appendChild(grid);
+    const toScore = el('button', 'next'); toScore.textContent = '📋 ดูใบสรุปคะแนน (แคปส่งใน Google Classroom)';
+    toScore.onclick = function () { go('score'); };
+    main.appendChild(toScore);
     const reset = el('button', 'reset'); reset.textContent = 'เริ่มความคืบหน้าใหม่ (ลบของเดิมในเครื่อง)';
     reset.onclick = function () {
-      if (confirm('ลบความคืบหน้าทั้งหมดในเครื่องนี้ใช่หรือไม่?')) { progress = {}; save(); renderNav(); renderHome(); }
+      if (confirm('ลบความคืบหน้าทั้งหมดในเครื่องนี้ใช่หรือไม่?')) { progress = { profile: progress.profile }; save(); renderNav(); renderHome(); }
     };
     main.appendChild(reset);
   }
@@ -488,16 +601,18 @@
     window.scrollTo(0, 0);
     renderNav();
     if (id === 'home') renderHome();
+    else if (id === 'score') renderScore();
     else renderStage(STAGES.find(function (s) { return s.id === id; }));
   }
+  function validId(id) { return id === 'home' || id === 'score' || STAGES.some(function (s) { return s.id === id; }); }
 
   window.addEventListener('hashchange', function () {
     const id = location.hash.replace('#', '') || 'home';
     if (id === current) return;
-    if (id === 'home' || STAGES.some(function (s) { return s.id === id; })) go(id);
+    if (validId(id)) go(id);
   });
 
   const start = location.hash.replace('#', '');
-  current = start && (start === 'home' || STAGES.some(function (s) { return s.id === start; })) ? start : 'home';
+  current = start && validId(start) ? start : 'home';
   go(current);
 })();
